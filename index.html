@@ -1,0 +1,426 @@
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  #jjk-container {
+    background: #000;
+    min-height: 100vh;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Courier New', monospace;
+    overflow: hidden;
+    position: relative;
+  }
+  #intro-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 40px;
+    text-align: center;
+  }
+  .pixel-text {
+    color: #aaa;
+    font-size: 18px;
+    letter-spacing: 3px;
+    text-shadow: 2px 2px 0 #333, 4px 4px 0 #222;
+    font-family: 'Courier New', monospace;
+  }
+  .type-line {
+    min-height: 32px;
+    font-size: 20px;
+    color: #ccc;
+    letter-spacing: 2px;
+  }
+  #crack-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    z-index: 100;
+    pointer-events: none;
+  }
+  #void-screen {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: #000;
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+  }
+  #void-btn {
+    background: transparent;
+    border: 2px solid #333;
+    color: #555;
+    font-family: 'Courier New', monospace;
+    font-size: 16px;
+    padding: 14px 28px;
+    cursor: pointer;
+    letter-spacing: 2px;
+    transition: all 0.3s;
+    animation: fadeInBtn 2s ease forwards;
+    opacity: 0;
+  }
+  #void-btn:hover { border-color: #fff; color: #fff; text-shadow: 0 0 10px #fff; }
+  @keyframes fadeInBtn { 0% { opacity: 0; } 100% { opacity: 1; } }
+  #beach-screen {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    z-index: 300;
+    overflow: hidden;
+    background: #000;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  #beach-canvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+  }
+  #caption-area {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    padding: 20px 24px 40px;
+    text-align: center;
+    background: linear-gradient(transparent, rgba(0,0,0,0.75));
+  }
+  #subtitle-text {
+    color: #FFD700;
+    font-size: 18px;
+    font-family: 'Georgia', serif;
+    letter-spacing: 0.5px;
+    min-height: 80px;
+    max-height: 200px;
+    overflow-y: auto;
+    text-shadow: 0 0 20px #FFD700, 0 0 40px #FFA500;
+    padding: 0 16px;
+    line-height: 1.7;
+  }
+  #subtitle-text::-webkit-scrollbar { width: 3px; }
+  #subtitle-text::-webkit-scrollbar-thumb { background: rgba(255,215,0,0.3); border-radius: 2px; }
+  #swipe-hint {
+    color: rgba(255,255,255,0.4);
+    font-size: 13px;
+    font-family: 'Courier New', monospace;
+    margin-top: 12px;
+    letter-spacing: 2px;
+  }
+  #progress-bar {
+    width: 80%;
+    height: 2px;
+    background: rgba(255,255,255,0.1);
+    margin: 10px auto 0;
+    border-radius: 1px;
+    overflow: hidden;
+  }
+  #progress-fill {
+    height: 100%;
+    background: rgba(255,215,0,0.5);
+    border-radius: 1px;
+    transition: width 0.4s ease;
+  }
+  @keyframes shake {
+    0%,100% { transform: translate(0,0) rotate(0deg); }
+    10% { transform: translate(-4px,-2px) rotate(-0.5deg); }
+    20% { transform: translate(4px,2px) rotate(0.5deg); }
+    30% { transform: translate(-6px,3px) rotate(-1deg); }
+    40% { transform: translate(6px,-3px) rotate(1deg); }
+    50% { transform: translate(-4px,4px) rotate(-0.5deg); }
+    60% { transform: translate(4px,-4px) rotate(0.5deg); }
+    70% { transform: translate(-6px,-2px) rotate(-1deg); }
+    80% { transform: translate(6px,2px) rotate(1deg); }
+    90% { transform: translate(-2px,4px) rotate(-0.5deg); }
+  }
+  .shaking { animation: shake 0.1s linear infinite; }
+</style>
+
+<div id="jjk-container">
+  <div id="intro-screen">
+    <div class="pixel-text">— SISTEMA INICIANDO —</div>
+    <div class="type-line" id="line1"></div>
+    <div class="type-line" id="line2"></div>
+  </div>
+</div>
+
+<svg id="crack-overlay" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g id="crack-lines" stroke="white" stroke-width="2" fill="none" filter="url(#glow)" opacity="0">
+    <line x1="200" y1="0" x2="180" y2="120"/>
+    <line x1="180" y1="120" x2="90" y2="260"/>
+    <line x1="180" y1="120" x2="310" y2="300"/>
+    <line x1="310" y1="300" x2="380" y2="450"/>
+    <line x1="310" y1="300" x2="200" y2="500"/>
+    <line x1="90" y1="260" x2="20" y2="400"/>
+    <line x1="90" y1="260" x2="150" y2="420"/>
+    <line x1="200" y1="500" x2="120" y2="680"/>
+    <line x1="200" y1="500" x2="280" y2="700"/>
+  </g>
+</svg>
+
+<div id="void-screen">
+  <button id="void-btn" onclick="openBeach()">o que aconteceu?</button>
+</div>
+
+<div id="beach-screen">
+  <canvas id="beach-canvas"></canvas>
+  <div id="caption-area">
+    <div id="subtitle-text"></div>
+    <div id="progress-bar"><div id="progress-fill"></div></div>
+    <div id="swipe-hint">← deslize para continuar →</div>
+  </div>
+</div>
+
+<script>
+const subtitles = [
+  "Expansão de domínio... paraíso.",
+
+  "É. Você é realmente habilidosa. Dizem que a expansão de domínio reflete o exterior e interior de seu usuário. Talvez uma forma bonita de dizer que existe um domínio do qual não se cogita em fugir, que se aprecia do macro ao micro. Talvez seja exatamente essa \" armadilha \" que existe nesse domínio, um feitiço que não se desgruda o olhar.",
+
+  "Talvez seja por isso que te vejo em constância querendo ir à praia. Talvez seja nesse sentido que você é constituída, em que cada grão de areia seja um lembrete de cada estrutura da sua alma. Em que cada onda é um lembrete...",
+
+  "Não só das madeixas memoráveis suas que reclamam ao vento como sequencias de pinceis, mas de cada tsunami que você provoca em seu mero existir. De uma forma boa claro, porque assim como as ondas do seu domínio você traz uma maré de sorte. Uma maré de afirmações. E preso nesse domínio, o que me resta... é apreciar cada onda, cada grão, cada raio de sol que se encaixa perfeitamente nesse cenário que é tão seu quanto meu, e que me faz sentir tão parte dele quanto você.",
+
+  "Se van gogh tivesse pintado tempestades no peito do mar, teria aprendido com teus olhos o que é, de verdade se afogar. Descobri nesse domínio que não há céu em delírio, nem uma noite em combustão que incendeie o silêncio como a da tua respiração. Se visse teu riso rasgando a imensidão, trocaria tinta por pulsos e pincéis por eternidade e paixão. Nenhum quadro resiste à tua constelação, assim como qualquer feiticeiro. ",
+
+  "E tá, pode ser que sequer exista a vontade de sair desse domínio. Porque parece mais um convite, mesmo que fosse um tiro no escuro, a melhor coisa foi conhecer esse horizonte de coisas belas em ti.",
+
+  "E mesmo que esse sol se ponha... ainda sim, mesmo este não sendo o mundo de hogwarts, eu ainda sim conseguiria conjurar meu patrono só pela tua presença. E mesmo na ausência de um sol radiante...",
+
+  "A noite que espanta os intrusos do seu domínio não necessariamente é um espanto. Até porque, não existe a possibilidade de não se enaltecer com o luar que reflete o mais escondido dentro de ti que poucos teriam acesso. E bem... chega de metáforas. Vou ser mais sincero ainda.",
+
+  "Você é linda, mas é tão linda que eu perco o fôlego. Em algum lugar do mundo você seria presa por roubar as futuras mulheres toda e qualquer beleza. Você é tão linda que poderia ser um quadro e bem... o contorno do seu corpo, foi desenhado a mão certamente. O seu cabelo? Foi desenhado também. O seu sorriso é tão lindo que acho que nenhuma prótese cirurgica poderia replicar qualquer igualdade do seu rosto. E o mais absurdo? Além de encher meu peito de admiração, o mais lindo em você é essa alma belissima, assim como esse domínio."
+];
+
+let currentSub = 0;
+let typing = false;
+let beachOpened = false;
+
+async function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function typeWithRed(elId, pre, red, redSize) {
+  const el = document.getElementById(elId);
+  el.innerHTML = '';
+  let span1 = document.createElement('span');
+  span1.style.color = '#ccc';
+  el.appendChild(span1);
+  for (let c of pre) { span1.textContent += c; await sleep(70); }
+  let span2 = document.createElement('span');
+  span2.style.color = '#ff1a1a';
+  span2.style.fontSize = redSize;
+  span2.style.textShadow = '0 0 15px #ff0000';
+  span2.style.fontWeight = 'bold';
+  el.appendChild(span2);
+  for (let c of red) { span2.textContent += c; await sleep(70); }
+}
+
+async function startIntro() {
+  await sleep(800);
+  await typeWithRed('line1', 'Meu Deus... ', 'o que é isso?', '22px');
+  await sleep(600);
+  await typeWithRed('line2', 'Uma... ', 'expansão de domínio?', '28px');
+  await sleep(1000);
+  startShakeAndCrack();
+}
+
+async function startShakeAndCrack() {
+  document.getElementById('jjk-container').classList.add('shaking');
+  await sleep(400);
+  const overlay = document.getElementById('crack-overlay');
+  overlay.style.display = 'block';
+  const lines = document.getElementById('crack-lines');
+  lines.style.transition = 'opacity 0.3s';
+  lines.style.opacity = '1';
+  await sleep(300);
+  overlay.style.animation = 'fadeOutOverlay 0.8s ease forwards';
+  const style = document.createElement('style');
+  style.textContent = '@keyframes fadeOutOverlay { from {opacity:1} to {opacity:0} }';
+  document.head.appendChild(style);
+  await sleep(600);
+  document.getElementById('jjk-container').classList.remove('shaking');
+  await sleep(200);
+  goVoid();
+}
+
+function goVoid() {
+  document.getElementById('void-screen').style.display = 'flex';
+  document.getElementById('intro-screen').style.display = 'none';
+}
+
+function openBeach() {
+  if (beachOpened) return;
+  beachOpened = true;
+  document.getElementById('void-screen').style.display = 'none';
+  document.getElementById('beach-screen').style.display = 'flex';
+  try { const a = new Audio('music.mp3'); a.volume = 0.7; a.play().catch(()=>{}); } catch(e) {}
+  initBeach();
+}
+
+function updateProgress() {
+  const pct = (currentSub / (subtitles.length - 1)) * 100;
+  document.getElementById('progress-fill').style.width = pct + '%';
+}
+
+function initBeach() {
+  const canvas = document.getElementById('beach-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H;
+  function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+  resize();
+  window.addEventListener('resize', resize);
+
+  let time = 0, waveOffset = 0;
+  let birds = [];
+  for (let i = 0; i < 8; i++) {
+    birds.push({ x: Math.random()*400+100, y: Math.random()*80+60, dx: (Math.random()*0.4+0.2)*(Math.random()>0.5?1:-1), phase: Math.random()*Math.PI*2 });
+  }
+
+  function getSkyColors(p) {
+    if (p < 0.15) return ['#FF7043','#FF8C42','#FFC170','#FFD194','#87CEEB'];
+    if (p < 0.3)  return ['#E05A2B','#C8472A','#FF9560','#FFBA80','#78BFDD'];
+    if (p < 0.45) return ['#B03020','#7A2040','#C87050','#E09060','#6090BB'];
+    if (p < 0.6)  return ['#701830','#3A1850','#8A4060','#C07080','#4070A0'];
+    if (p < 0.75) return ['#3A1040','#1A0830','#502848','#804060','#2A4080'];
+    if (p < 0.9)  return ['#150820','#0A0418','#201030','#401850','#101840'];
+    return ['#05030F','#020108','#0A0520','#180A30','#040810'];
+  }
+
+  function getWaterColors(p) {
+    if (p < 0.2) return ['#1A8FA0','#0E6070'];
+    if (p < 0.4) return ['#1575A0','#0A5080'];
+    if (p < 0.6) return ['#103070','#081840'];
+    if (p < 0.8) return ['#0A1840','#060F28'];
+    return ['#05091A','#030610'];
+  }
+
+  function drawScene(p) {
+    const skyC = getSkyColors(p);
+    const waterC = getWaterColors(p);
+    const grad = ctx.createLinearGradient(0,0,0,H*0.65);
+    grad.addColorStop(0,skyC[0]); grad.addColorStop(0.3,skyC[1]);
+    grad.addColorStop(0.6,skyC[2]); grad.addColorStop(0.85,skyC[3]); grad.addColorStop(1,skyC[4]);
+    ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
+    const horizon = H*0.48;
+
+    if (p > 0.5) {
+      const sa = Math.min(1,(p-0.5)*4);
+      ctx.fillStyle = `rgba(255,255,255,${sa*0.8})`;
+      for (let s=0;s<80;s++) {
+        ctx.beginPath();
+        ctx.arc((s*137.5)%W,(s*97.3)%(horizon*0.85),s%3===0?1.2:0.6,0,Math.PI*2);
+        ctx.fill();
+      }
+    }
+
+    ctx.save();
+    for (let ci=0;ci<6;ci++) {
+      const cx=((ci*157+time*0.15)%(W+200))-100, cy=40+ci*22, cw=80+ci*20;
+      const ca = p>0.85?Math.max(0,1-(p-0.85)*8):0.5;
+      ctx.fillStyle=`rgba(255,200,150,${ca*(0.3+0.1*ci)})`;
+      for (let cb=0;cb<4;cb++) { ctx.beginPath(); ctx.arc(cx+cb*(cw/3.5),cy+(cb%2)*8,18+cb*4,0,Math.PI*2); ctx.fill(); }
+    }
+    ctx.restore();
+
+    const sunP=Math.min(1,p*1.6), sunX=W*0.5, sunBaseY=horizon-80;
+    const sunCurrentY=sunBaseY+sunP*(horizon+40-sunBaseY), sunR=28;
+    const sunA=p<0.85?1:Math.max(0,1-(p-0.85)*8);
+    if (sunA>0) {
+      const sg=ctx.createRadialGradient(sunX,sunCurrentY,0,sunX,sunCurrentY,sunR*3);
+      sg.addColorStop(0,`rgba(255,240,100,${sunA})`); sg.addColorStop(0.3,`rgba(255,160,40,${sunA*0.6})`); sg.addColorStop(1,'rgba(255,100,20,0)');
+      ctx.fillStyle=sg; ctx.beginPath(); ctx.arc(sunX,sunCurrentY,sunR*3,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle=`rgba(255,245,150,${sunA})`; ctx.beginPath(); ctx.arc(sunX,sunCurrentY,sunR,0,Math.PI*2); ctx.fill();
+    }
+
+    if (p>0.75) {
+      const ma=Math.min(1,(p-0.75)*5), mX=W*0.65, mY=horizon*0.25, mR=22;
+      const mg=ctx.createRadialGradient(mX,mY,0,mX,mY,mR*2.5);
+      mg.addColorStop(0,`rgba(240,240,200,${ma})`); mg.addColorStop(0.5,`rgba(200,200,160,${ma*0.4})`); mg.addColorStop(1,'rgba(150,150,120,0)');
+      ctx.fillStyle=mg; ctx.beginPath(); ctx.arc(mX,mY,mR*2.5,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle=`rgba(250,250,210,${ma})`; ctx.beginPath(); ctx.arc(mX,mY,mR,0,Math.PI*2); ctx.fill();
+    }
+
+    const wg=ctx.createLinearGradient(0,horizon,0,H);
+    wg.addColorStop(0,waterC[0]); wg.addColorStop(1,waterC[1]);
+    ctx.fillStyle=wg; ctx.fillRect(0,horizon,W,H-horizon);
+
+    if (sunA>0) {
+      const rW=60+Math.sin(time*0.02)*20;
+      const rg=ctx.createLinearGradient(0,horizon,0,H*0.75);
+      rg.addColorStop(0,`rgba(255,220,100,${sunA*0.6})`); rg.addColorStop(1,'rgba(255,180,60,0)');
+      ctx.fillStyle=rg; ctx.beginPath(); ctx.ellipse(W*0.5,horizon+10,rW,20,0,0,Math.PI*2); ctx.fill();
+    }
+
+    for (let wi=0;wi<4;wi++) {
+      ctx.strokeStyle=`rgba(255,255,255,${0.06+wi*0.02})`; ctx.lineWidth=1; ctx.beginPath();
+      const wy=horizon+20+wi*22+Math.sin(time*0.03+wi)*4;
+      ctx.moveTo(0,wy);
+      for (let wx=0;wx<W;wx+=4) ctx.lineTo(wx,wy+Math.sin(wx*0.02+waveOffset+wi*1.2)*4);
+      ctx.stroke();
+    }
+
+    birds.forEach(b => {
+      b.x+=b.dx; b.y+=Math.sin(time*0.05+b.phase)*0.3;
+      if(b.x>W+50)b.x=-50; if(b.x<-50)b.x=W+50;
+      const ba=p>0.8?Math.max(0,1-(p-0.8)*5):0.8;
+      ctx.strokeStyle=`rgba(30,20,10,${ba})`; ctx.lineWidth=1.5; ctx.beginPath();
+      const wing=Math.sin(time*0.15+b.phase)*5;
+      ctx.moveTo(b.x-10,b.y+wing); ctx.quadraticCurveTo(b.x,b.y,b.x+10,b.y+wing); ctx.stroke();
+    });
+  }
+
+  function getTimeProgress() { return currentSub/(subtitles.length-1); }
+
+  function loop() {
+    time++; waveOffset+=0.04;
+    ctx.clearRect(0,0,W,H);
+    drawScene(getTimeProgress());
+    requestAnimationFrame(loop);
+  }
+  loop();
+  typeSubtitle(0);
+  updateProgress();
+
+  let touchStartX=0, touchStartY=0;
+  document.getElementById('beach-screen').addEventListener('touchstart',e=>{touchStartX=e.touches[0].clientX;touchStartY=e.touches[0].clientY;},{passive:true});
+  document.getElementById('beach-screen').addEventListener('touchend',e=>{
+    const dx=e.changedTouches[0].clientX-touchStartX, dy=e.changedTouches[0].clientY-touchStartY;
+    if((Math.abs(dx)>40||Math.abs(dy)>40)&&!typing) advanceSubtitle();
+  },{passive:true});
+  document.getElementById('beach-screen').addEventListener('click',()=>{if(!typing)advanceSubtitle();});
+}
+
+async function typeSubtitle(index) {
+  if (index>=subtitles.length) return;
+  typing=true;
+  const el=document.getElementById('subtitle-text');
+  el.textContent='';
+  const text=subtitles[index];
+  for (let c of text) {
+    el.textContent+=c;
+    el.scrollTop=el.scrollHeight;
+    await sleep(index===0?80:45);
+  }
+  typing=false;
+  document.getElementById('swipe-hint').textContent = index<subtitles.length-1 ? '← deslize para continuar →' : '— fim —';
+}
+
+function advanceSubtitle() {
+  if (currentSub<subtitles.length-1) {
+    currentSub++;
+    updateProgress();
+    typeSubtitle(currentSub);
+  }
+}
+
+startIntro();
+</script>
